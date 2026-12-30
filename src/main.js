@@ -26,7 +26,9 @@ async function ensureExperience() {
 
 async function playScene() {
   try {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     const rose = await ensureExperience();
+    rose.resize();
     rose.start();
   } catch (error) {
     console.error('Rose scene could not start:', error);

@@ -88,16 +88,17 @@ footer h2{color:#49353e}
 @media(max-width:760px){.flower-stage{padding:10px}.flower-dialog{width:100%;max-height:96vh;padding:22px 12px 16px;border-radius:21px}.rose-scenery{height:min(61vh,560px);min-height:330px;border-radius:15px}.rose-dialog-head h3{font-size:25px}.rose-caption{font-size:19px}.modal-close{top:10px;left:10px;width:36px;height:36px}.rose-controls{gap:8px}.rose-control{font-size:12px;padding:8px 13px}}
 @media(prefers-reduced-motion:reduce){.flower-stage.show,.flower-dialog{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
-/* Full-screen, silent botanical sequence */
+/* Silent rose scene in a centered, responsive floating window */
 body.modal-open{overflow:hidden}
-.flower-stage{position:fixed;inset:0;z-index:100;display:none;place-items:center;overflow:hidden;margin:0;padding:0;background:#080609}
+.flower-stage{position:fixed;inset:0;z-index:100;display:none;place-items:center;overflow:hidden;margin:0;padding:18px;background:rgba(10,6,10,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .flower-stage.show{display:grid;animation:modalFade .24s ease-out both}
-.flower-dialog{position:relative;display:block;width:100vw;height:100vh;height:100dvh;max-height:none;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 48%,#30121c 0,#120b11 46%,#070608 100%);box-shadow:none;color:#fff}
-.rose-scenery{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;overflow:hidden;border-radius:0;background:radial-gradient(ellipse at 50% 48%,#32151e 0,#130b11 52%,#070608 100%);box-shadow:inset 0 0 110px #020203}
+.flower-dialog{position:relative;display:block;width:min(940px,calc(100vw - 36px));height:min(760px,calc(100vh - 36px));height:min(760px,calc(100dvh - 36px));min-height:min(360px,calc(100dvh - 36px));max-height:calc(100dvh - 36px);overflow:hidden;margin:0;padding:0;border:1px solid #895a68;border-radius:28px;background:radial-gradient(ellipse at 50% 48%,#30121c 0,#120b11 46%,#070608 100%);box-shadow:0 30px 110px #000c,0 0 45px #9a40512b;color:#fff;animation:dialogRise .36s cubic-bezier(.2,.8,.2,1) both}
+.rose-scenery{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;overflow:hidden;border-radius:inherit;background:radial-gradient(ellipse at 50% 48%,#32151e 0,#130b11 52%,#070608 100%);box-shadow:inset 0 0 100px #020203}
 #roseCanvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
-.modal-close{position:absolute;top:calc(18px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));z-index:5;width:46px;height:46px;border:1px solid #9d727b99;border-radius:50%;background:#140e13aa;color:#f8e9e3;font:300 30px/1 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s,transform .2s}
+.modal-close{position:absolute;top:calc(13px + env(safe-area-inset-top));inset-inline-start:calc(13px + env(safe-area-inset-left));z-index:5;display:grid;place-items:center;width:44px;height:44px;border:1px solid #9d727b99;border-radius:50%;background:#140e13d9;color:#f8e9e3;font:300 30px/1 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s,transform .2s}
 .modal-close:hover{background:#38202a;transform:rotate(90deg)}
-.rose-control{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;z-index:5;display:grid;place-items:center;width:46px;height:46px;padding:0;transform:translateX(-50%);border:1px solid #a06c7899;border-radius:50%;background:#140e13aa;color:#f3ddd7;font:400 24px/1 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s,transform .2s}
-.rose-control:hover{background:#48212d;transform:translateX(-50%) rotate(-35deg)}
+.rose-control{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline-start:50%;z-index:5;display:grid;place-items:center;width:46px;height:46px;padding:0;transform:translateX(50%);border:1px solid #a06c7899;border-radius:50%;background:#140e13d9;color:#f3ddd7;font:400 24px/1 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s,transform .2s}
+.rose-control:hover{background:#48212d;transform:translateX(50%) rotate(-35deg)}
 @keyframes modalFade{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.flower-stage.show{animation-duration:.01ms!important}}
+@media(max-width:600px){.flower-stage{padding:12px}.flower-dialog{width:calc(100vw - 24px);height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:0;max-height:calc(100dvh - 24px);border-radius:21px}.modal-close{top:calc(10px + env(safe-area-inset-top));inset-inline-start:calc(10px + env(safe-area-inset-left));width:40px;height:40px}.rose-control{bottom:calc(10px + env(safe-area-inset-bottom));width:43px;height:43px}}
+@media(prefers-reduced-motion:reduce){.flower-stage.show,.flower-dialog{animation-duration:.01ms!important;transition-duration:.01ms!important}}
