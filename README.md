@@ -9,7 +9,7 @@ A small Arabic dedication page with a procedural Three.js rose reveal.
 3. Run npm run dev.
 4. Open the local address printed by Vite.
 
-The rose is generated from custom petal and leaf geometry. Click it for a small particle burst, use the replay control to restart its growth, and turn the original ambient loop on or off with the music control.
+The silent reveal runs for ten seconds: five procedural roses grow and bloom at different sizes, a heart is drawn after them, and the name أذكار appears with a floral texture. Click a rose for a small particle burst or use the replay control to restart the sequence.
 
 ## Deploy on Render
 

@@ -5,13 +5,21 @@ const ease = (value) => {
   const t = clamp(value);
   return t * t * (3 - 2 * t);
 };
+export const ROSE_LAYOUT = Object.freeze([
+  Object.freeze({ x: 0, size: 1, delay: 0, yaw: 0 }),
+  Object.freeze({ x: -0.92, size: 0.72, delay: 0.22, yaw: 0.22 }),
+  Object.freeze({ x: 0.92, size: 0.78, delay: 0.38, yaw: -0.18 }),
+  Object.freeze({ x: -1.58, size: 0.54, delay: 0.58, yaw: 0.3 }),
+  Object.freeze({ x: 1.58, size: 0.59, delay: 0.76, yaw: -0.26 }),
+]);
 export function growthState(seconds) {
   return {
-    stem: ease(seconds / 2.65),
-    bud: ease((seconds - 2.22) / 1.1),
-    glow: ease((seconds - 5.55) / 1.35),
-    name: ease((seconds - 6.35) / 0.9),
-    complete: seconds >= 7.1,
+    stem: ease(seconds / 3.45),
+    bud: ease((seconds - 2.15) / 1.1),
+    glow: ease((seconds - 5.55) / 1.2),
+    heart: ease((seconds - 6.55) / 1.45),
+    name: ease((seconds - 8.2) / 1.8),
+    complete: seconds >= 10,
   };
 }
 const seeded = (seed) => {
@@ -279,7 +287,7 @@ export class RoseExperience {
     this.scene.background = new THREE.Color('#080609');
     this.scene.fog = new THREE.FogExp2('#100910', 0.045);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
-    this.camera.position.set(0, 0.05, 7.15);
+    this.camera.position.set(0, 0.03, 7.75);
     this.camera.lookAt(0, 0, 0);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -331,8 +339,8 @@ export class RoseExperience {
     const warmRim = new THREE.PointLight('#b8455d', 44, 11, 2);
     warmRim.position.set(2.8, 1.8, -1.7);
     this.scene.add(warmRim);
-    this.bloomLight = new THREE.PointLight('#e68b78', 0, 4.5, 2);
-    this.bloomLight.position.set(0, 1.25, 1.3);
+    this.bloomLight = new THREE.PointLight('#e68b78', 0, 5.2, 2);
+    this.bloomLight.position.set(0, 0.8, 1.3);
     this.scene.add(this.bloomLight);
   }
 
@@ -353,9 +361,11 @@ export class RoseExperience {
   }
 
   buildRose() {
+    this.bouquet = new THREE.Group();
+    this.scene.add(this.bouquet);
     this.plant = new THREE.Group();
     this.plant.position.y = -1.43;
-    this.scene.add(this.plant);
+    this.bouquet.add(this.plant);
 
     const stemPoints = [
       new THREE.Vector3(0, 0, 0),
@@ -378,9 +388,9 @@ export class RoseExperience {
     this.plant.add(this.stem);
 
     const leafSpecs = [
-      { y: 0.74, angle: 0.25, tilt: -0.95, length: 0.59, width: 0.22, start: 1.1 },
-      { y: 1.16, angle: 2.55, tilt: 0.9, length: 0.69, width: 0.25, start: 1.4 },
-      { y: 1.73, angle: 4.25, tilt: -0.88, length: 0.54, width: 0.2, start: 1.7 },
+      { y: 0.74, angle: 0.25, tilt: -0.95, length: 0.59, width: 0.22, start: 1.0 },
+      { y: 1.16, angle: 2.55, tilt: 0.9, length: 0.69, width: 0.25, start: 1.25 },
+      { y: 1.73, angle: 4.25, tilt: -0.88, length: 0.54, width: 0.2, start: 1.5 },
     ];
     leafSpecs.forEach((spec, index) => this.addLeaf(spec, index));
 
@@ -391,16 +401,49 @@ export class RoseExperience {
       thorn.rotation.y = index * 2.13;
       thorn.rotation.z = -0.32;
       thorn.scale.setScalar(0.001);
-      thorn.userData.start = 0.82 + index * 0.32;
+      thorn.userData = { growthLeaf: true, start: 0.75 + index * 0.28, duration: 0.42, thorn: true };
       this.plant.add(thorn);
-      this.leaves.push({ group: thorn, start: thorn.userData.start, duration: 0.42, thorn: true });
+      this.leaves.push({ group: thorn, start: thorn.userData.start, duration: thorn.userData.duration, thorn: true });
     });
 
     this.flower = new THREE.Group();
+    this.flower.userData.isFlower = true;
     this.flower.position.set(0, 2.7, 0);
     this.plant.add(this.flower);
     this.addSepals();
     this.addPetals();
+
+    const prototype = this.plant;
+    const baseParts = { petals: [...this.petals], sepals: [...this.sepals], leaves: [...this.leaves], flowers: [this.flower] };
+    this.roseInstances = [];
+    ROSE_LAYOUT.forEach((layout, index) => {
+      const root = index === 0 ? prototype : prototype.clone(true);
+      if (index > 0) this.bouquet.add(root);
+      root.position.x = layout.x;
+      root.scale.set(layout.size, 0.001, layout.size);
+
+      let parts = baseParts;
+      if (index > 0) {
+        parts = { petals: [], sepals: [], leaves: [], flowers: [] };
+        root.traverse((node) => {
+          if (node.userData.isRosePetal) parts.petals.push(node);
+          if (node.userData.growthSepal) parts.sepals.push(node);
+          if (node.userData.growthLeaf) {
+            parts.leaves.push({
+              group: node,
+              start: node.userData.start,
+              duration: node.userData.duration,
+              thorn: Boolean(node.userData.thorn),
+            });
+          }
+          if (node.userData.isFlower) parts.flowers.push(node);
+        });
+      }
+      this.roseInstances.push({ root, layout, ...parts });
+    });
+    this.petals = this.roseInstances.flatMap((instance) => instance.petals);
+    this.sepals = this.roseInstances.flatMap((instance) => instance.sepals);
+    this.leaves = this.roseInstances.flatMap((instance) => instance.leaves);
     this.plant.scale.y = 0.001;
   }
 
@@ -445,6 +488,7 @@ export class RoseExperience {
       });
     }
     group.scale.setScalar(0.001);
+    group.userData = { growthLeaf: true, start: spec.start, duration: 0.75, thorn: false };
     this.plant.add(group);
     this.leaves.push({ group, start: spec.start, duration: 0.75, thorn: false });
   }
@@ -459,6 +503,7 @@ export class RoseExperience {
     this.sepals = [];
     for (let i = 0; i < 5; i += 1) {
       const sepal = new THREE.Group();
+      sepal.userData = { growthSepal: true, start: 2.0 + i * 0.035, duration: 0.68 };
       sepal.rotation.y = i / 5 * Math.PI * 2 + 0.2;
       sepal.rotation.x = 0.78;
       const mesh = new THREE.Mesh(createLeafGeometry(0.53, 0.14, i + 18), sepalMaterial);
@@ -498,6 +543,7 @@ export class RoseExperience {
         petal.rotation.x = layer.rotation;
         petal.scale.setScalar(0.001);
         petal.userData = {
+          isRosePetal: true,
           start: layer.start + seeded(index + 21) * 0.42,
           duration: 1.42 + seeded(index + 24) * 0.34,
           layer: layerIndex,
@@ -526,28 +572,122 @@ export class RoseExperience {
       petal.rotation.y = angle;
       petal.rotation.x = 0.03;
       petal.scale.setScalar(0.001);
-      petal.userData = { start: 4.28 + i * 0.055, duration: 1.25, layer: 4, angle };
+      petal.userData = { isRosePetal: true, start: 4.2 + i * 0.055, duration: 1.25, layer: 4, angle };
       this.core.add(petal);
       this.petals.push(petal);
     }
   }
 
   buildWordmark() {
-    const texture = createFloralNameTexture();
-    const geometry = new THREE.PlaneGeometry(2.78, 0.91);
-    this.wordmarkShadow = new THREE.Mesh(
-      geometry,
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0, color: '#642033', depthWrite: false, side: THREE.DoubleSide }),
+    const points = [];
+    const segments = 180;
+    for (let i = 0; i <= segments; i += 1) {
+      const t = (i / segments) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      points.push(new THREE.Vector3((hx / 16) * 2.08, 0.28 + (hy / 17) * 2.02, -0.62));
+    }
+    const curve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
+    const lineGeometry = new THREE.TubeGeometry(curve, 190, 0.014, 8, true);
+    const glowGeometry = new THREE.TubeGeometry(curve, 190, 0.052, 8, true);
+    lineGeometry.setDrawRange(0, 0);
+    glowGeometry.setDrawRange(0, 0);
+    this.heartLine = new THREE.Mesh(
+      lineGeometry,
+      new THREE.MeshBasicMaterial({
+        color: '#e5a1a1',
+        transparent: true,
+        opacity: 0.98,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     );
-    this.wordmarkShadow.position.set(0, -1.95, 0.2);
+    this.heartGlow = new THREE.Mesh(
+      glowGeometry,
+      new THREE.MeshBasicMaterial({
+        color: '#b43b59',
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.bouquet.add(this.heartGlow, this.heartLine);
+
+    const texture = createFloralNameTexture();
+    const width = 2.55;
+    const height = 0.83;
+    const geometry = this.createNameRevealGeometry(width, height, 0);
+    this.wordmarkShadow = new THREE.Mesh(
+      geometry.clone(),
+      new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 0,
+        color: '#642033',
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    this.wordmarkShadow.position.set(0, -2.28, 0.27);
     this.wordmarkShadow.scale.set(1.035, 1.035, 1);
     this.scene.add(this.wordmarkShadow);
     this.wordmark = new THREE.Mesh(
-      geometry.clone(),
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+      geometry,
+      new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     );
-    this.wordmark.position.set(0, -1.92, 0.24);
+    this.wordmark.position.set(0, -2.25, 0.31);
     this.scene.add(this.wordmark);
+    this.nameWidth = width;
+    this.nameHeight = height;
+  }
+
+  createNameRevealGeometry(width, height, progress) {
+    const right = width / 2;
+    const left = right - width * progress;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+      left, -height / 2, 0,
+      right, -height / 2, 0,
+      left, height / 2, 0,
+      right, height / 2, 0,
+    ], 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute([
+      1 - progress, 0,
+      1, 0,
+      1 - progress, 1,
+      1, 1,
+    ], 2));
+    geometry.setIndex([0, 1, 2, 2, 1, 3]);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  updateNameReveal(progress) {
+    const p = clamp(progress);
+    const right = this.nameWidth / 2;
+    const left = right - this.nameWidth * p;
+    const positions = [
+      left, -this.nameHeight / 2, 0,
+      right, -this.nameHeight / 2, 0,
+      left, this.nameHeight / 2, 0,
+      right, this.nameHeight / 2, 0,
+    ];
+    const uvs = [1 - p, 0, 1, 0, 1 - p, 1, 1, 1];
+    for (const mesh of [this.wordmarkShadow, this.wordmark]) {
+      mesh.geometry.getAttribute('position').array.set(positions);
+      mesh.geometry.getAttribute('position').needsUpdate = true;
+      mesh.geometry.getAttribute('uv').array.set(uvs);
+      mesh.geometry.getAttribute('uv').needsUpdate = true;
+      mesh.geometry.computeBoundingSphere();
+      mesh.material.opacity = p;
+    }
   }
 
   buildDust() {
@@ -634,24 +774,35 @@ export class RoseExperience {
     if (rect.width < 1 || rect.height < 1) return;
     this.camera.aspect = rect.width / rect.height;
     this.camera.updateProjectionMatrix();
+    if (this.bouquet) this.bouquet.scale.x = Math.min(1, Math.max(0.62, this.camera.aspect / 1.05));
     this.renderer.setSize(rect.width, rect.height, false);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   }
 
   start() {
     this.elapsed = 0;
-    this.bloomReported = false;
     this.running = true;
     this.clock.start();
-    this.plant.scale.y = 0.001;
+    for (const instance of this.roseInstances) {
+      instance.root.rotation.y = instance.layout.yaw;
+      instance.root.rotation.z = 0;
+      instance.root.scale.set(instance.layout.size, 0.001, instance.layout.size);
+      for (const petal of instance.petals) {
+        petal.scale.setScalar(0.001);
+        petal.morphTargetInfluences[0] = 0;
+        petal.rotation.z = 0;
+      }
+      for (const sepal of instance.sepals) {
+        sepal.scale.setScalar(0.001);
+        sepal.rotation.x = 0.78;
+      }
+      for (const leaf of instance.leaves) leaf.group.scale.setScalar(0.001);
+    }
+    this.heartLine.geometry.setDrawRange(0, 0);
+    this.heartGlow.geometry.setDrawRange(0, 0);
     this.wordmark.material.opacity = 0;
     this.wordmarkShadow.material.opacity = 0;
-    this.petals.forEach((petal) => {
-      petal.scale.setScalar(0.001);
-      petal.morphTargetInfluences[0] = 0;
-    });
-    this.sepals.forEach((sepal) => sepal.scale.setScalar(0.001));
-    this.leaves.forEach(({ group }) => group.scale.setScalar(0.001));
+    this.updateNameReveal(0);
     for (const sparkle of this.sparkles) {
       this.scene.remove(sparkle.points);
       sparkle.points.geometry.dispose();
@@ -679,53 +830,53 @@ export class RoseExperience {
   update(delta) {
     const time = this.elapsed;
     const state = growthState(time);
-    const stemGrowth = state.stem;
-    this.plant.scale.y = Math.max(0.001, stemGrowth);
 
-    this.leaves.forEach(({ group, start, duration, thorn }) => {
-      const progress = ease((time - start) / duration);
-      if (thorn) group.scale.setScalar(Math.max(0.001, progress));
-      else group.scale.setScalar(Math.max(0.001, progress));
-    });
+    for (const instance of this.roseInstances) {
+      const { root, layout } = instance;
+      const stemProgress = ease((time - layout.delay) / 3.45);
+      root.scale.y = Math.max(0.001, layout.size * stemProgress);
+      root.rotation.z = Math.sin(time * 0.34 + layout.delay) * 0.012;
 
-    const budProgress = state.bud;
-    this.sepals.forEach((sepal, index) => {
-      const reveal = ease((time - 2.0 - index * 0.035) / 0.68);
-      sepal.scale.setScalar(Math.max(0.001, reveal));
-      sepal.rotation.x = 0.78 + budProgress * 0.48;
-    });
+      instance.leaves.forEach((leaf) => {
+        const progress = ease((time - leaf.start - layout.delay * 0.45) / leaf.duration);
+        leaf.group.scale.setScalar(Math.max(0.001, progress));
+        if (!leaf.thorn) leaf.group.rotation.x = Math.sin(time * 0.9 + leaf.group.position.y) * 0.018;
+      });
 
-    this.petals.forEach((petal) => {
-      const reveal = ease((time - petal.userData.start + 0.18) / 0.55);
-      const open = ease((time - petal.userData.start) / petal.userData.duration);
-      const size = Math.max(0.001, reveal);
-      petal.scale.setScalar(size);
-      petal.morphTargetInfluences[0] = open;
-      const breeze = Math.sin(time * 1.1 + petal.userData.angle * 2.3) * 0.018 * open;
-      petal.rotation.z = breeze;
-    });
+      instance.sepals.forEach((sepal) => {
+        const reveal = ease((time - sepal.userData.start - layout.delay * 0.45) / sepal.userData.duration);
+        const budProgress = ease((time - 2.0 - layout.delay * 0.4) / 1.15);
+        sepal.scale.setScalar(Math.max(0.001, reveal));
+        sepal.rotation.x = 0.78 + budProgress * 0.48;
+      });
 
-    const bloom = state.glow;
-    this.bloomLight.intensity = bloom * 28;
-    const wordmarkOpacity = state.name;
-    this.wordmark.material.opacity = wordmarkOpacity;
-    this.wordmarkShadow.material.opacity = wordmarkOpacity * 0.55;
-    if (state.complete && !this.bloomReported) {
-      this.bloomReported = true;
-      if (typeof this.onBloom === 'function') this.onBloom();
+      instance.petals.forEach((petal) => {
+        const start = petal.userData.start + layout.delay * 0.45;
+        const reveal = ease((time - start + 0.18) / 0.55);
+        const open = ease((time - start) / petal.userData.duration);
+        petal.scale.setScalar(Math.max(0.001, reveal));
+        petal.morphTargetInfluences[0] = open;
+        petal.rotation.z = Math.sin(time * 1.1 + petal.userData.angle * 2.3 + layout.delay) * 0.018 * open;
+      });
+
+      instance.flowers.forEach((flower) => {
+        flower.rotation.y = Math.sin(time * 0.28 + layout.delay) * 0.045;
+      });
     }
 
-    this.flower.rotation.y = Math.sin(time * 0.28) * 0.045;
-    this.plant.rotation.z = Math.sin(time * 0.34) * 0.012;
-    this.leaves.forEach(({ group, thorn }) => {
-      if (!thorn) group.rotation.x = Math.sin(time * 0.9 + group.position.y) * 0.018;
-    });
+    this.bloomLight.intensity = state.glow * 28;
+    const heartDraw = state.heart;
+    const lineCount = Math.floor(this.heartLine.geometry.index.count * heartDraw / 3) * 3;
+    const glowCount = Math.floor(this.heartGlow.geometry.index.count * heartDraw / 3) * 3;
+    this.heartLine.geometry.setDrawRange(0, lineCount);
+    this.heartGlow.geometry.setDrawRange(0, glowCount);
+    this.updateNameReveal(state.name);
 
     this.pointer.x += (this.pointerTarget.x - this.pointer.x) * Math.min(1, delta * 2.2);
     this.pointer.y += (this.pointerTarget.y - this.pointer.y) * Math.min(1, delta * 2.2);
-    this.camera.position.x = this.pointer.x * 0.32;
-    this.camera.position.y = 0.05 + this.pointer.y * 0.19;
-    this.camera.lookAt(0, -0.04, 0);
+    this.camera.position.x = this.pointer.x * 0.28;
+    this.camera.position.y = 0.03 + this.pointer.y * 0.16;
+    this.camera.lookAt(0, -0.08, 0);
 
     const dustPositions = this.dust.geometry.getAttribute('position');
     for (let i = 0; i < dustPositions.count; i += 1) {
